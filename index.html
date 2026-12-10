@@ -98,7 +98,7 @@ function setMsg(k,t){msg={k:k,t:t}}
 function note(){return msg?'<div class="msg '+msg.k+'">'+esc(msg.t)+'</div>':""}
 function ds(d){return d.slice(8)+" "+BS[+d.slice(5,7)-1]}
 function ln(l){return l=="S"?"Sentral":"RB "+l}
-function T(type,a,b,loc){var s=0;S.e.forEach(function(x){if(x.type==type&&x.date>=a&&x.date<=b&&(!loc||x.loc==loc))s+=x.kg});return s}
+function T(type,a,b,loc){var s=0;S.e.forEach(function(x){if(x.type==type&&!x.adj&&x.date>=a&&x.date<=b&&(!loc||x.loc==loc))s+=x.kg});return s}
 function stk(l){var s=0;S.e.forEach(function(x){if(x.loc==l)s+=x.type=="masuk"?x.kg:-x.kg});return s}
 function locs(){return["S"].concat(S.rbs)}
 function card(l,v,c){return'<div class="card"><small>'+l+'</small><div class="big '+(c||"")+'">'+num(v)+' <small>Kg</small></div></div>'}
@@ -112,16 +112,16 @@ h='<h2>Ringkasan</h2><div class="grid">'+card("Stok sekarang (semua titik)",tot)
 h+='<h2>14 hari terakhir</h2>'+chart(days,mv,kv)+'<h2>Stok per titik</h2><div class="grid">';
 locs().forEach(function(l){h+=card(ln(l),stk(l))});return h+'</div>'}
 
-function viewCatat(){var o=locs().map(function(l){return'<option value="'+l+'">'+ln(l)+'</option>'}).join("");
-return'<h2>Catat barang masuk atau keluar</h2><div class="card" style="max-width:520px"><label>Jenis</label><div class="seg two"><button data-a="ct" data-v="masuk" class="'+(ct=="masuk"?"on":"")+'">Masuk</button><button data-a="ct" data-v="keluar" class="o '+(ct=="keluar"?"on":"")+'">Keluar</button></div>'+
+function viewCatat(){var adm=sess.role=="admin",kor=ct=="koreksi",o=locs().map(function(l){return'<option value="'+l+'">'+ln(l)+'</option>'}).join("");
+return'<h2>Catat barang masuk atau keluar</h2><div class="card" style="max-width:520px"><label>Jenis</label><div class="seg'+(adm?'':' two')+'"><button data-a="ct" data-v="masuk" class="'+(ct=="masuk"?"on":"")+'">Masuk</button><button data-a="ct" data-v="keluar" class="o '+(ct=="keluar"?"on":"")+'">Keluar</button>'+(adm?'<button data-a="ct" data-v="koreksi" class="'+(kor?"on":"")+'">Koreksi stok</button>':'')+'</div>'+
 '<label for="cd">Tanggal</label><input id="cd" type="date" value="'+today()+'"><label for="cl">Titik</label><select id="cl">'+o+'</select>'+
-'<label for="ck">Jumlah (Kg)</label><input id="ck" type="number" inputmode="decimal" min="0"><label for="cn">Catatan (boleh kosong)</label><input id="cn" placeholder="Contoh: truk BK 1234 atau kirim ke pabrik">'+note()+
+'<label for="ck">'+(kor?"Stok sebenarnya di gudang (Kg)":"Jumlah (Kg)")+'</label><input id="ck" type="number" inputmode="decimal" min="0"><label for="cn">'+(kor?"Alasan koreksi (wajib diisi)":"Catatan (boleh kosong)")+'</label><input id="cn" placeholder="'+(kor?"Contoh: susut, salah timbang, stok habis":"Contoh: truk BK 1234 atau kirim ke pabrik")+'">'+(kor?'<p><small>Stok tercatat sekarang: '+locs().map(function(l){return ln(l)+" "+num(stk(l))+" Kg"}).join(", ")+'. Isi 0 untuk mengosongkan stok titik yang dipilih.</small></p>':"")+note()+
 '<div style="height:14px"></div><button class="btn" data-a="simpan">Simpan</button></div>'}
 
 function range(){var a=ra,s,e;if(per=="hari")s=e=a;else if(per=="minggu"){s=addD(a,-dow(a));e=addD(s,6)}else{s=a.slice(0,8)+"01";e=fmt(new Date(+a.slice(0,4),+a.slice(5,7),0))}return[s,e]}
 function viewRekap(){var r=range(),s=r[0],e=r[1],cs=locs(),days=[],M={},K={},mv=[],kv=[],td=today();
 for(var d=s;d<=e;d=addD(d,1))days.push(d);
-S.e.forEach(function(x){if(x.date<s||x.date>e)return;if(x.type=="masuk"){var m=M[x.date]=M[x.date]||{};m[x.loc]=(m[x.loc]||0)+x.kg}else K[x.date]=(K[x.date]||0)+x.kg});
+S.e.forEach(function(x){if(x.date<s||x.date>e||x.adj)return;if(x.type=="masuk"){var m=M[x.date]=M[x.date]||{};m[x.loc]=(m[x.loc]||0)+x.kg}else K[x.date]=(K[x.date]||0)+x.kg});
 var tl={},tm=0,tk=0,rows="";cs.forEach(function(c){tl[c]=0});
 days.forEach(function(d){var m=M[d]||{},sm=0;rows+='<tr><td>'+ds(d)+'</td>';cs.forEach(function(c){var v=m[c]||0;sm+=v;tl[c]+=v;rows+='<td>'+(v?num(v):"-")+'</td>'});
 var k=K[d]||0;tm+=sm;tk+=k;mv.push(sm);kv.push(k);rows+='<td><b>'+num(sm)+'</b></td><td class="out">'+(k?num(k):"-")+'</td></tr>'});
@@ -134,7 +134,7 @@ if(per!="hari")h+='<h2>Grafik</h2>'+chart(days,mv,kv);
 h+='<h2>Rincian masuk per titik</h2><div class="tw"><table><thead><tr><th>Tanggal</th>'+cs.map(function(c){return'<th>'+ln(c)+'</th>'}).join("")+'<th>Total masuk</th><th>Keluar</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><td>Total</td>'+cs.map(function(c){return'<td>'+num(tl[c])+'</td>'}).join("")+'<td>'+num(tm)+'</td><td>'+num(tk)+'</td></tr></tfoot></table></div>';
 return h}
 
-function sums(f){var o={S:0},rb=0;S.rbs.forEach(function(r){o[r]=0});S.e.forEach(function(x){if(x.type!="masuk"||!f(x))return;if(o[x.loc]!=null)o[x.loc]+=x.kg});S.rbs.forEach(function(r){rb+=o[r]});o.rb=rb;o.all=rb+o.S;return o}
+function sums(f){var o={S:0},rb=0;S.rbs.forEach(function(r){o[r]=0});S.e.forEach(function(x){if(x.type!="masuk"||x.adj||!f(x))return;if(o[x.loc]!=null)o[x.loc]+=x.kg});S.rbs.forEach(function(r){rb+=o[r]});o.rb=rb;o.all=rb+o.S;return o}
 function block(o){var L=["1.*Sentral = "+num(o.S)+" Kg*","2.*RB :*"];S.rbs.forEach(function(r){L.push("    >"+r+" = "+num(o[r])+" Kg")});
 L.push("               ---------------+","*Total All-RB  "+num(o.rb)+" Kg*","","3.*Total Sentral+RB = "+num(o.all)+" Kg*");return L}
 function report(D){var m=D.slice(0,7),a=sums(function(x){return x.date==D}),b=sums(function(x){return x.date.slice(0,7)==m&&x.date<=D});
@@ -156,7 +156,7 @@ var h='<h2>Riwayat catatan</h2><div class="fl"><div><label for="f1">Dari</label>
 '<div class="row" style="margin:12px 0"><small>'+L.length+' catatan · masuk '+num(mi)+' Kg · keluar '+num(ke)+' Kg</small><button class="btn ghost sm" data-a="csv">Salin CSV</button></div>';
 if(!L.length)return h+'<div class="empty">Tidak ada catatan untuk filter ini.</div>'+note();
 h+='<div class="tw"><table><thead><tr><th>Tanggal</th><th>Titik</th><th>Jenis</th><th>Kg</th><th>Oleh</th><th>Catatan</th>'+(adm?'<th></th>':'')+'</tr></thead><tbody>';
-L.slice(0,150).forEach(function(x){h+='<tr><td>'+ds(x.date)+'</td><td>'+ln(x.loc)+'</td><td class="'+(x.type=="masuk"?"in":"out")+'">'+x.type+'</td><td>'+num(x.kg)+'</td><td>'+esc(x.user)+'</td><td>'+esc(x.note)+'</td>'+(adm?'<td><button class="btn del sm" data-a="hapuse" data-id="'+x.id+'">Hapus</button></td>':'')+'</tr>'});
+L.slice(0,150).forEach(function(x){h+='<tr><td>'+ds(x.date)+'</td><td>'+ln(x.loc)+'</td><td class="'+(x.type=="masuk"?"in":"out")+'">'+(x.adj?"koreksi ":"")+x.type+'</td><td>'+num(x.kg)+'</td><td>'+esc(x.user)+'</td><td>'+esc(x.note)+'</td>'+(adm?'<td><button class="btn del sm" data-a="hapuse" data-id="'+x.id+'">Hapus</button></td>':'')+'</tr>'});
 return h+'</tbody></table></div>'+note()}
 
 function viewAdmin(){var h='<h2>Kelola titik RB</h2><div class="grid">';
@@ -182,7 +182,7 @@ if(f=="rd"&&v)rd=v;else if(f=="ra"&&v)ra=v;else if(F.hasOwnProperty(f))F[f]=v;re
 document.addEventListener("click",function(e){var b=e.target.closest("[data-a]");if(!b)return;var a=b.dataset.a,id=b.dataset.id,v=b.dataset.v;pend=a=="reset"?pend:"";
 if(a=="salin"){copy($("rep").textContent,"Laporan tersalin. Tinggal tempel di WhatsApp.");return}
 if(a=="csv"){copy("Tanggal,Titik,Jenis,Kg,Oleh,Catatan\n"+filt().map(function(x){return[x.date,ln(x.loc),x.type,x.kg,x.user,'"'+x.note.replace(/"/g,'""')+'"'].join(",")}).join("\n"),"CSV tersalin. Tempel di Excel atau Google Sheets.");return}
-if(a=="login"){var u=$("u").value.trim(),p=$("p").value,f=S.users.find(function(x){return x.u==u&&x.p==p});if(!f){setMsg("e","Username atau password salah.");render();return}sess=f;tab="beranda"}
+if(a=="login"){var u=$("u").value.trim(),p=$("p").value,f=S.users.find(function(x){return x.u==u&&x.p==p});if(!f){setMsg("e","Username atau password salah.");render();return}sess=f;tab="beranda";ct="masuk"}
 else if(a=="keluar")sess=null;
 else if(a=="tab")tab=v;
 else if(a=="ct"){var k={d:$("cd").value,l:$("cl").value,k:$("ck").value,n:$("cn").value};ct=v;render();$("cd").value=k.d;$("cl").value=k.l;$("ck").value=k.k;$("cn").value=k.n;return}
@@ -190,7 +190,13 @@ else if(a=="per")per=v;
 else if(a=="hariini")ra=today();
 else if(a=="geser"){var n=+v;ra=per=="hari"?addD(ra,n):per=="minggu"?addD(ra,7*n):fmt(new Date(+ra.slice(0,4),+ra.slice(5,7)-1+n,1))}
 else if(a=="simpan"){var d=$("cd").value,l=$("cl").value,kg=parseFloat($("ck").value);
-if(!d||!(kg>0))setMsg("e","Isi tanggal dan jumlah Kg (angka lebih dari 0).");
+if(ct=="koreksi"){var alasan=$("cn").value.trim(),df=Math.round((kg-stk(l))*1000)/1000;
+if(sess.role!="admin")setMsg("e","Koreksi stok hanya untuk admin.");
+else if(!d||!(kg>=0))setMsg("e","Isi tanggal dan stok sebenarnya (angka 0 atau lebih).");
+else if(!alasan)setMsg("e","Isi alasan koreksi supaya bisa dilacak.");
+else if(df==0)setMsg("k","Stok "+ln(l)+" sudah sama dengan hitungan kamu ("+num(kg)+" Kg). Tidak ada yang diubah.");
+else{S.e.push({id:S.nid++,date:d,loc:l,type:df>0?"masuk":"keluar",kg:Math.abs(df),adj:true,user:sess.u,note:"Koreksi stok: "+alasan});save();setMsg("k","Stok "+ln(l)+" dikoreksi dari "+num(Math.round((kg-df)*1000)/1000)+" menjadi "+num(kg)+" Kg.")}}
+else if(!d||!(kg>0))setMsg("e","Isi tanggal dan jumlah Kg (angka lebih dari 0).");
 else if(ct=="keluar"&&kg>stk(l))setMsg("e","Stok "+ln(l)+" tidak cukup. Sisa "+num(stk(l))+" Kg.");
 else{S.e.push({id:S.nid++,date:d,loc:l,type:ct,kg:kg,user:sess.u,note:$("cn").value.trim()});save();setMsg("k","Tersimpan: "+ct+" "+num(kg)+" Kg di "+ln(l)+", "+ds(d)+". Stok "+ln(l)+" sekarang "+num(stk(l))+" Kg.")}}
 else if(a=="hapuse"){S.e=S.e.filter(function(x){return x.id!=id});save()}
