@@ -6,6 +6,7 @@
 <meta name="claude:search" content="Prototype aplikasi stok TBS sawit untuk HP dan laptop. Mencatat barang masuk dan keluar per tanggal dan per titik (Sentral, RB), dashboard, grafik, rekap harian mingguan bulanan, laporan siap kirim ke WhatsApp. Admin mengelola titik dan akun. Tampilan hijau sawit.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <style>
 :root{--bg:#eef2ea;--card:#fff;--ink:#1d2a1f;--mute:#5d6b5f;--g:#1f5130;--g2:#2f7a47;--oil:#e6a817;--red:#b3392b;--line:#d5dccf;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121a14;--card:#1b261e;--ink:#e8efe6;--mute:#9db0a0;--g:#7fcf98;--g2:#4fa86b;--line:#2b3b2f;--red:#ff8a7a}}
@@ -135,19 +136,60 @@ h+='<h2>Rincian masuk per titik</h2><div class="tw"><table><thead><tr><th>Tangga
 return h}
 
 function sums(f){var o={S:0},rb=0;S.rbs.forEach(function(r){o[r]=0});S.e.forEach(function(x){if(x.type!="masuk"||x.adj||!f(x))return;if(o[x.loc]!=null)o[x.loc]+=x.kg});S.rbs.forEach(function(r){rb+=o[r]});o.rb=rb;o.all=rb+o.S;return o}
-function block(o){var L=["1.*Sentral = "+num(o.S)+" Kg*","2.*RB :*"];S.rbs.forEach(function(r){L.push("    >"+r+" = "+num(o[r])+" Kg")});
-L.push("               ---------------+","*Total All-RB  "+num(o.rb)+" Kg*","","3.*Total Sentral+RB = "+num(o.all)+" Kg*");return L}
-function report(D){var m=D.slice(0,7),a=sums(function(x){return x.date==D}),b=sums(function(x){return x.date.slice(0,7)==m&&x.date<=D});
-return["*CV. Berkah Bangunan Property*","*_Divisi Trading -TBS_*","","*PEROLEHAN TBS*","*Bulan : "+BLN[+D.slice(5,7)-1]+" "+D.slice(0,4)+"*","*Di Unit Usaha - RB* _(Ramp-Berkah)_ :","","*A. Tgl. "+ds(D)+" :*"].concat(block(a),["","*B. Tgl. 01 s/d "+ds(D)+" :*"],block(b)).join("\n")}
 function rtab(o){var h='<div class="tw"><table><thead><tr><th>Keterangan</th><th>Jumlah</th></tr></thead><tbody><tr><td><b>Sentral</b><br><small>Gudang utama</small></td><td><b>'+num(o.S)+' Kg</b></td></tr><tr><td colspan="2" style="background:var(--bg);color:var(--mute);font-weight:700">RB (Ramp-Berkah)</td></tr>';
 S.rbs.forEach(function(r){h+='<tr class="sub"><td>RB '+r+'</td><td>'+num(o[r])+' Kg</td></tr>'});
 return h+'<tr class="tot"><td>Total semua RB</td><td>'+num(o.rb)+' Kg</td></tr><tr class="grand"><td>Total Sentral + RB</td><td>'+num(o.all)+' Kg</td></tr></tbody></table></div>'}
-function viewLaporan(){var D=rd,m=D.slice(0,7),a=sums(function(x){return x.date==D}),b=sums(function(x){return x.date.slice(0,7)==m&&x.date<=D}),t=report(D);
+function exportExcel(D){
+if(typeof XLSX==="undefined"){setMsg("e","Library Excel belum termuat. Pastikan terhubung ke internet lalu coba lagi.");render();return}
+var m=D.slice(0,7),a=sums(function(x){return x.date==D}),b=sums(function(x){return x.date.slice(0,7)==m&&x.date<=D});
+var rows=[
+["CV. BERKAH BANGUNAN PROPERTY"],
+["Divisi Trading - TBS"],
+["LAPORAN PEROLEHAN TBS"],
+["Bulan : "+BLN[+D.slice(5,7)-1]+" "+D.slice(0,4)],
+["Unit Usaha : RB (Ramp-Berkah)"],
+[],
+["A. PEROLEHAN HARI INI ("+ds(D)+")"],
+["No","Titik / Lokasi","Keterangan","Jumlah (Kg)"],
+[1,"Sentral","Gudang utama",a.S]
+];
+S.rbs.forEach(function(r,idx){rows.push([idx==0?2:"","RB "+r,"Unit Usaha Ramp-Berkah",a[r]])});
+rows.push(["","Total All-RB","Sub-total seluruh RB",a.rb]);
+rows.push([3,"Total Sentral + RB","Total keseluruhan hari ini",a.all]);
+rows.push([]);
+rows.push(["B. TOTAL KUMULATIF (Tgl. 01 s/d "+ds(D)+")"]);
+rows.push(["No","Titik / Lokasi","Keterangan","Jumlah (Kg)"]);
+rows.push([1,"Sentral","Gudang utama",b.S]);
+S.rbs.forEach(function(r,idx){rows.push([idx==0?2:"","RB "+r,"Unit Usaha Ramp-Berkah",b[r]])});
+rows.push(["","Total All-RB","Sub-total seluruh RB",b.rb]);
+rows.push([3,"Total Sentral + RB","Total keseluruhan s/d "+ds(D),b.all]);
+
+var ws=XLSX.utils.aoa_to_sheet(rows);
+ws["!cols"]=[{wch:6},{wch:24},{wch:30},{wch:18}];
+ws["!merges"]=[
+{s:{r:0,c:0},e:{r:0,c:3}},
+{s:{r:1,c:0},e:{r:1,c:3}},
+{s:{r:2,c:0},e:{r:2,c:3}},
+{s:{r:3,c:0},e:{r:3,c:3}},
+{s:{r:4,c:0},e:{r:4,c:3}},
+{s:{r:6,c:0},e:{r:6,c:3}},
+{s:{r:11+S.rbs.length,c:0},e:{r:11+S.rbs.length,c:3}}
+];
+for(var R=0;R<rows.length;R++){
+var cell=ws[XLSX.utils.encode_cell({r:R,c:3})];
+if(cell&&typeof cell.v==="number")cell.z="#,##0";
+}
+var wb=XLSX.utils.book_new();
+XLSX.utils.book_append_sheet(wb,ws,"Perolehan TBS");
+XLSX.writeFile(wb,"Laporan_Perolehan_TBS_"+D+".xlsx");
+setMsg("k","File Excel Laporan_Perolehan_TBS_"+D+".xlsx berhasil diunduh.");render();
+}
+function viewLaporan(){var D=rd,m=D.slice(0,7),a=sums(function(x){return x.date==D}),b=sums(function(x){return x.date.slice(0,7)==m&&x.date<=D});
 return'<h2>Laporan Perolehan TBS</h2><div style="max-width:640px"><label for="rd">Pilih tanggal laporan</label><input id="rd" data-f="rd" type="date" value="'+D+'"><div style="height:14px"></div>'+
 '<div class="rp"><div class="rp-h"><b>CV. Berkah Bangunan Property</b>Divisi Trading - TBS<br>Bulan '+BLN[+D.slice(5,7)-1]+' '+D.slice(0,4)+'</div><div class="rp-s">A. Perolehan hari ini, '+ds(D)+'</div>'+rtab(a)+'</div>'+
 '<div class="rp"><div class="rp-s">B. Total dari tanggal 01 sampai '+ds(D)+'</div>'+rtab(b)+'</div>'+
-'<p><small>Sentral = gudang utama. RB = titik Ramp-Berkah di wilayah setempat. Satuan: Kg (kilogram).</small></p><pre id="rep" hidden>'+esc(t)+'</pre>'+
-'<a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(t)+'">Kirim lewat WhatsApp</a><div style="height:8px"></div><button class="btn ghost" data-a="salin">Salin teks untuk WhatsApp</button>'+note()+'</div>'}
+'<p><small>Sentral = gudang utama. RB = titik Ramp-Berkah di wilayah setempat. Satuan: Kg (kilogram).</small></p>'+
+'<button class="btn wa" data-a="excel">Download Laporan Excel (.xlsx)</button>'+note()+'</div>'}
 
 function filt(){return S.e.filter(function(x){return(!F.from||x.date>=F.from)&&(!F.to||x.date<=F.to)&&(!F.loc||x.loc==F.loc)&&(!F.type||x.type==F.type)}).sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:b.id-a.id})}
 function viewRiwayat(){var adm=sess.role=="admin",L=filt(),mi=0,ke=0;L.forEach(function(x){if(x.type=="masuk")mi+=x.kg;else ke+=x.kg});
@@ -180,7 +222,7 @@ try{navigator.clipboard.writeText(t).then(ok,fb)}catch(e){fb()}}
 document.addEventListener("change",function(e){var f=e.target.dataset&&e.target.dataset.f;if(!f)return;var v=e.target.value;
 if(f=="rd"&&v)rd=v;else if(f=="ra"&&v)ra=v;else if(F.hasOwnProperty(f))F[f]=v;render()});
 document.addEventListener("click",function(e){var b=e.target.closest("[data-a]");if(!b)return;var a=b.dataset.a,id=b.dataset.id,v=b.dataset.v;pend=a=="reset"?pend:"";
-if(a=="salin"){copy($("rep").textContent,"Laporan tersalin. Tinggal tempel di WhatsApp.");return}
+if(a=="excel"){exportExcel(rd);return}
 if(a=="csv"){copy("Tanggal,Titik,Jenis,Kg,Oleh,Catatan\n"+filt().map(function(x){return[x.date,ln(x.loc),x.type,x.kg,x.user,'"'+x.note.replace(/"/g,'""')+'"'].join(",")}).join("\n"),"CSV tersalin. Tempel di Excel atau Google Sheets.");return}
 if(a=="login"){var u=$("u").value.trim(),p=$("p").value,f=S.users.find(function(x){return x.u==u&&x.p==p});if(!f){setMsg("e","Username atau password salah.");render();return}sess=f;tab="beranda";ct="masuk"}
 else if(a=="keluar")sess=null;
