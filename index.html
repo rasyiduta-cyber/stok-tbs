@@ -152,7 +152,9 @@ var bdrDark={top:{style:"thin",color:{rgb:"1B4328"}},bottom:{style:"thin",color:
 var sKop1={font:{name:"Calibri",sz:14,bold:true,color:{rgb:"FFFFFF"}},fill:{fgColor:{rgb:"235333"}},alignment:{vertical:"center",horizontal:"left"}};
 var sKop2={font:{name:"Calibri",sz:11,bold:false,color:{rgb:"D8E8DC"}},fill:{fgColor:{rgb:"235333"}},alignment:{vertical:"center",horizontal:"left"}};
 var sKop3={font:{name:"Calibri",sz:10,bold:true,color:{rgb:"FFFFFF"}},fill:{fgColor:{rgb:"235333"}},alignment:{vertical:"center",horizontal:"left"}};
-var sInfo={font:{name:"Calibri",sz:10,bold:true,color:{rgb:"1D2A1F"}},fill:{fgColor:{rgb:"F2F5F0"}},alignment:{vertical:"center",horizontal:"left"},border:bdr};
+var sInfoTop={font:{name:"Calibri",sz:10,bold:true,color:{rgb:"1D2A1F"}},fill:{fgColor:{rgb:"F2F5F0"}},alignment:{vertical:"center",horizontal:"left"},border:{top:{style:"thin",color:{rgb:"CBD5C8"}},left:{style:"thin",color:{rgb:"CBD5C8"}},right:{style:"thin",color:{rgb:"CBD5C8"}}}};
+var sInfoMid={font:{name:"Calibri",sz:10,bold:true,color:{rgb:"1D2A1F"}},fill:{fgColor:{rgb:"F2F5F0"}},alignment:{vertical:"center",horizontal:"left"},border:{left:{style:"thin",color:{rgb:"CBD5C8"}},right:{style:"thin",color:{rgb:"CBD5C8"}}}};
+var sInfoBot={font:{name:"Calibri",sz:10,bold:true,color:{rgb:"1D2A1F"}},fill:{fgColor:{rgb:"F2F5F0"}},alignment:{vertical:"center",horizontal:"left"},border:{bottom:{style:"thin",color:{rgb:"CBD5C8"}},left:{style:"thin",color:{rgb:"CBD5C8"}},right:{style:"thin",color:{rgb:"CBD5C8"}}}};
 var sSec={font:{name:"Calibri",sz:11,bold:true,color:{rgb:"1D2A1F"}},alignment:{vertical:"center",horizontal:"left"}};
 var sThC={font:{name:"Calibri",sz:10,bold:true,color:{rgb:"FFFFFF"}},fill:{fgColor:{rgb:"235333"}},alignment:{vertical:"center",horizontal:"center"},border:bdrDark};
 var sThL={font:{name:"Calibri",sz:10,bold:true,color:{rgb:"FFFFFF"}},fill:{fgColor:{rgb:"235333"}},alignment:{vertical:"center",horizontal:"left"},border:bdrDark};
@@ -167,16 +169,16 @@ if(z)ws[ref].z=z;
 }
 
 // Kop Surat (Baris 0 - 2)
-setC(0,0,"  CV. BERKAH BANGUNAN PROPERTY",sKop1);setC(0,1,"",sKop1);setC(0,2,"",sInfo);setC(0,3,"",sInfo);
-setC(1,0,"  DIVISI TRADING - TBS",sKop2);setC(1,1,"",sKop2);setC(1,2,"  BULAN: "+blnTahun,sInfo);setC(1,3,"",sInfo);
-setC(2,0,"  LAPORAN PEROLEHAN TBS (TANDAN BUAH SEGAR)",sKop3);setC(2,1,"",sKop3);setC(2,2,"  UNIT USAHA: RB (RAMP-BERKAH)",sInfo);setC(2,3,"",sInfo);
-merges.push({s:{r:0,c:0},e:{r:0,c:1}},{s:{r:1,c:0},e:{r:1,c:1}},{s:{r:2,c:0},e:{r:2,c:1}},{s:{r:0,c:2},e:{r:0,c:3}},{s:{r:1,c:2},e:{r:1,c:3}},{s:{r:2,c:2},e:{r:2,c:3}});
-rowHeights[0]={hpt:24};rowHeights[1]={hpt:20};rowHeights[2]={hpt:20};rowHeights[3]={hpt:12};
+setC(0,0,"  CV. BERKAH BANGUNAN PROPERTY",sKop1);setC(0,1,"",sKop1);setC(0,2,"",sKop1);setC(0,3,"",sInfoTop);
+setC(1,0,"  DIVISI TRADING - TBS",sKop2);setC(1,1,"",sKop2);setC(1,2,"",sKop2);setC(1,3,"  BULAN: "+blnTahun,sInfoMid);
+setC(2,0,"  LAPORAN PEROLEHAN TBS (TANDAN BUAH SEGAR)",sKop3);setC(2,1,"",sKop3);setC(2,2,"",sKop3);setC(2,3,"  UNIT USAHA: RB (RAMP-BERKAH)",sInfoBot);
+merges.push({s:{r:0,c:0},e:{r:0,c:2}},{s:{r:1,c:0},e:{r:1,c:2}},{s:{r:2,c:0},e:{r:2,c:2}});
+rowHeights[0]={hpt:26};rowHeights[1]={hpt:20};rowHeights[2]={hpt:20};rowHeights[3]={hpt:12};
 
 function buildTable(startRow,title,dataObj,grandDesc){
 var r=startRow;
 setC(r,0,title,sSec);merges.push({s:{r:r,c:0},e:{r:r,c:3}});rowHeights[r]={hpt:22};r++;
-setC(r,0,"No.",sThC);setC(r,1,"Titik / Lokasi",sThL);setC(r,2,"Keterangan",sThL);setC(r,3,"Jumlah Perolehan (Kg)",sThR);rowHeights[r]={hpt:24};r++;
+setC(r,0,"No.",sThC);setC(r,1,"Titik / Lokasi",sThL);setC(r,2,"Keterangan",sThL);setC(r,3,"Jumlah Perolehan (Kg)  ",sThR);rowHeights[r]={hpt:25};r++;
 
 var items=[{no:1,lok:"Sentral",ket:"Gudang Utama (Pusat)",val:dataObj.S,type:"normal"}];
 S.rbs.forEach(function(rb,i){items.push({no:i===0?2:"",lok:"RB "+rb,ket:"Ramp-Berkah Unit "+rb,val:dataObj[rb],type:"normal"})});
@@ -194,8 +196,8 @@ var stR={font:{name:"Calibri",sz:10,bold:bld,color:{rgb:fg}},fill:{fgColor:{rgb:
 setC(r,0,it.no,stC);
 setC(r,1,it.lok,stL);
 setC(r,2,it.ket,stL);
-setC(r,3,it.val,stR,'#,##0" Kg"');
-rowHeights[r]={hpt:it.type==="grand"?24:20};
+setC(r,3,it.val,stR,'#,##0" Kg  "');
+rowHeights[r]={hpt:it.type==="grand"?25:21};
 r++;
 });
 return r;
@@ -209,10 +211,10 @@ var footR=endR+1;
 setC(footR,0,"Dibuat oleh: Divisi Trading TBS | CV. Berkah Bangunan Property | Satuan: Kilogram (Kg)",sFoot);
 setC(footR,1,"",sFoot);setC(footR,2,"",sFoot);setC(footR,3,"",sFoot);
 merges.push({s:{r:footR,c:0},e:{r:footR,c:3}});
-rowHeights[footR]={hpt:20};
+rowHeights[footR]={hpt:22};
 
 ws["!ref"]=XLSX.utils.encode_range({s:{r:0,c:0},e:{r:footR,c:3}});
-ws["!cols"]=[{wch:7},{wch:24},{wch:34},{wch:24}];
+ws["!cols"]=[{wch:7},{wch:25},{wch:36},{wch:36}];
 ws["!merges"]=merges;
 ws["!rows"]=rowHeights;
 
