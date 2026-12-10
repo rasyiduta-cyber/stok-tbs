@@ -180,9 +180,9 @@ setC(r,0,title,sSec);merges.push({s:{r:r,c:0},e:{r:r,c:3}});rowHeights[r]={hpt:2
 setC(r,0,"No.",sThC);setC(r,1,"Titik / Lokasi",sThL);setC(r,2,"Keterangan",sThL);setC(r,3,"Jumlah Perolehan (Kg)  ",sThR);rowHeights[r]={hpt:25};r++;
 
 var items=[{no:1,lok:"Sentral",ket:"Gudang Utama (Pusat)",val:dataObj.S,type:"normal"}];
-S.rbs.forEach(function(rb,i){items.push({no:i===0?2:"",lok:"RB "+rb,ket:"Ramp-Berkah Unit "+rb,val:dataObj[rb],type:"normal"})});
+S.rbs.forEach(function(rb,i){items.push({no:i+2,lok:"RB "+rb,ket:"Ramp-Berkah Unit "+rb,val:dataObj[rb],type:"normal"})});
 items.push({no:"",lok:"Total All-RB",ket:"Total Perolehan Ramp-Berkah",val:dataObj.rb,type:"sub"});
-items.push({no:3,lok:"TOTAL SENTRAL + RB",ket:grandDesc,val:dataObj.all,type:"grand"});
+items.push({no:"",lok:"TOTAL SENTRAL + RB",ket:grandDesc,val:dataObj.all,type:"grand"});
 
 items.forEach(function(it,idx){
 var bg=it.type==="grand"?"235333":it.type==="sub"?"E1EFE3":(idx%2===1?"F8FAF7":"FFFFFF");
